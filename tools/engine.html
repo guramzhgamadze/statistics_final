@@ -350,7 +350,7 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
 <script>
 (function () {
   'use strict';
-  var LS = 'stat1-final-v1';
+  var LS = 'stat1-final-v2'; /* v2 (2026-11-30): გაკვეთილების რიგი და ნაბიჯები შეიცვალა, ძველი პროგრესი აღარ ემთხვევა */
   function fresh() { return { ans: {}, last: 0, open: {} }; }
   var S;
   try { S = JSON.parse(localStorage.getItem(LS)); } catch (e) { S = null; }
