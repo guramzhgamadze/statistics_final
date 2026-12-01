@@ -122,15 +122,19 @@ button{font:inherit;color:inherit}
 .m{font-size:1.06em;white-space:nowrap}
 .formula{font-size:1.28rem;line-height:1.6;background:var(--accent-soft);padding:12px 16px;border-radius:10px;overflow-x:auto;max-width:100%}
 .formula b,.formula .t{font-family:var(--sans);font-size:1rem;font-weight:500}
-.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.25;margin:0 .12em;font-size:.95em}
+.frac{display:inline-flex;flex-direction:column;align-items:stretch;text-align:center;vertical-align:middle;line-height:1.25;margin:0 .12em;font-size:.95em}
 .frac>.n{padding:0 .25em .05em;border-bottom:1.3px solid currentColor}
 .frac>.d{padding:.05em .25em 0}
 .frac .frac{font-size:.92em}
 .bar{text-decoration:overline;text-decoration-thickness:1.3px;text-underline-offset:0}
-.rad{display:inline-flex;align-items:stretch;vertical-align:middle;white-space:nowrap}
-.rad>.rs{font-size:1.12em;line-height:1;align-self:flex-end;margin-right:-.04em}
-.rad>.rr{border-top:1.3px solid currentColor;padding:.18em .12em 0;margin-top:.1em;display:inline-block}
-.rad.tall>.rs{font-size:2.3em;line-height:1;align-self:stretch;display:flex;align-items:flex-end;margin-right:-.02em}
+/* ფესვი: ნიშანიც და ზედა ხაზიც ერთ SVG-შია დახატული, ერთნაირი სისქით, ამიტომ ერთ მთლიან ნიშნად იკითხება.
+   ნიშანი ფესქვეშა გამოსახულების მთელ სიმაღლეზე იჭიმება და შრიფტზე არ არის დამოკიდებული. ფესვი ტექსტის ხაზზე დგას (baseline). */
+.rad{display:inline-block;position:relative;white-space:nowrap;padding-left:.58em;line-height:1;vertical-align:baseline}
+.rad>.rsign{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.5px;stroke-linecap:round;pointer-events:none}
+.rad>.rsign .rd{stroke-width:2.1px}
+.rad>.rr{display:inline-block;padding:calc(.12em + 1.5px) .1em 0 .05em}
+.rad.tall{padding-left:.78em}
+.frac>.d .rad{margin-top:.2em}
 .formula .eq{display:inline-block;white-space:nowrap;margin:6px 26px 6px 0;vertical-align:middle}
 .nary{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .1em}
 .nary .op{font-size:1.45em;line-height:1}
@@ -398,7 +402,14 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
         e = closeAt(s, i + 2, '{', '}');
         if (e < 0) { out += s.slice(i); break; }
         var inner = math(s.slice(i + 2, e));
-        out += '<span class="rad' + (/class="(nary|frac)"/.test(inner) ? ' tall' : '') + '"><span class="rs">√</span><span class="rr">' + inner + '</span></span>';
+        var tall = /class="(nary|frac)"/.test(inner), w = tall ? 0.82 : 0.62;
+        var ex = function (k) { return (w * k).toFixed(3) + 'em'; };
+        out += '<span class="rad' + (tall ? ' tall' : '') + '"><svg class="rsign" aria-hidden="true" focusable="false">' +
+          '<line x1="' + ex(0.04) + '" y1="57%" x2="' + ex(0.27) + '" y2="51%"/>' +
+          '<line class="rd" x1="' + ex(0.27) + '" y1="51%" x2="' + ex(0.54) + '" y2="97%"/>' +
+          '<line x1="' + ex(0.54) + '" y1="97%" x2="' + ex(1) + '" y2="0.75px"/>' +
+          '<line x1="' + ex(1) + '" y1="0.75px" x2="100%" y2="0.75px"/></svg>' +
+          '<span class="rr">' + inner + '</span></span>';
         i = e + 1; continue;
       }
       if (s.substr(i, 4) === 'SUM{') {
