@@ -91,6 +91,34 @@ A.key("P2.ops", [float(P(people, lambda p: p[1] == "B")), float(P(people, lambda
       "P(B), P(B and F), count of D or A")
 A.key("P2.coins4", [float(len(coins(4)))], "four coins: outcomes")
 
+# a17, new exercises of 2026-12-05: every outcome enumerated
+print("\n--- a17, counting exercises ---")
+from itertools import permutations  # noqa: E402
+
+
+def key17(name, values):
+    A.key("A17." + name, [float(v) for v in values], str([str(v) for v in values]))
+
+
+urn = ["w"] * 5 + ["k"] * 3
+pairs = list(permutations(range(8), 2))  # ordered, without replacement
+c = lambda i: urn[i]  # noqa: E731
+key17("draw", [P(pairs, lambda t: c(t[0]) == "w" and c(t[1]) == "k"), P(pairs, lambda t: c(t[0]) == "w" and c(t[1]) == "w"),
+               P(pairs, lambda t: c(t[0]) != c(t[1]))])
+two = list(combinations(range(25), 2))  # tickets 0..19 learned
+kn = lambda t: sum(i < 20 for i in t)  # noqa: E731
+key17("tickets", [P(two, lambda t: kn(t) == 2), P(two, lambda t: kn(t) == 1), P(two, lambda t: kn(t) == 0)])
+three = list(combinations(range(20), 3))  # parts 0..3 defective
+nd = lambda t: sum(i < 4 for i in t)  # noqa: E731
+key17("parts", [P(three, lambda t: nd(t) == 0), P(three, lambda t: nd(t) == 1), P(three, lambda t: nd(t) >= 2)])
+four = list(combinations(range(12), 4))  # students 0..6 girls, 7..11 boys
+ng = lambda t: sum(i < 7 for i in t)  # noqa: E731
+key17("group", [P(four, lambda t: ng(t) == 2), P(four, lambda t: ng(t) == 4), P(four, lambda t: 4 - ng(t) >= 3)])
+seats = list(permutations(range(5)))  # seats[j] = person on seat j; Nino = 0, Giorgi = 1
+key17("seats", [P(seats, lambda t: t[0] == 0), P(seats, lambda t: abs(t.index(0) - t.index(1)) == 1)])
+key17("code", [P(list(product(range(10), repeat=3)), lambda t: len(set(t)) == 3)])
+key17("days", [P(list(product(range(7), repeat=3)), lambda t: len(set(t)) == 3)])
+
 with open("keys.json", "w", encoding="utf-8") as handle:
     json.dump(A.KEYS, handle, ensure_ascii=False, indent=1, default=str)
 print(f"\n{len(A.KEYS)} keys written")

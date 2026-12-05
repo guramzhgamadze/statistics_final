@@ -540,23 +540,25 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
         if (dn) { if (st.a.indexOf(k) >= 0) cls += ' ok'; } else if (on) cls += ' sel';
         return '<button class="' + cls + '" data-act="tog" data-i="' + k + '" aria-pressed="' + (dn ? (st.a.indexOf(k) >= 0) : on) + '"' + (dn ? ' disabled' : '') + '>' + fmt(o) + '</button>';
       }).join('') + '</div>' +
-        (dn ? '' : '<div class="actions"><button class="btn primary" data-act="check">შემოწმება</button></div>');
+        (dn ? '' : '<div class="actions"><button class="btn primary" data-act="check">შემოწმება</button></div><div class="fmt-hint">' + (st.hintFmt || 'შეიძლება რამდენიმე პასუხი იყოს სწორი: მონიშნე ყველა სწორი პასუხი.') + '</div>');
     } else if (st.t === 'nums') {
+      var kinds = st.fields.map(function (f) { return numKind(f, f.a, st.q + ' ' + f.lab); });
       body = '<div class="fields">' + st.fields.map(function (f, k) {
         var val = dn ? fmtNum(f.a) : (V.inputs[k] || '');
         var bad = !dn && V.bad.indexOf(k) >= 0 ? ' wrong' : '';
         return '<label for="f' + k + '">' + fmt(f.lab) + '</label><span class="inwrap"><input id="f' + k + '" class="fin' + bad + '" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" value="' +
-          String(val).replace(/"/g, '&quot;') + '"' + (dn ? ' disabled' : '') + '>' +
+          String(val).replace(/"/g, '&quot;') + '"' + (dn ? ' disabled' : ' placeholder="' + KIND_PH[kinds[k]] + '"') + '>' +
           (dn ? '' : '<button type="button" class="sign" data-act="sign" data-for="f' + k + '" aria-label="ნიშნის შეცვლა (მინუსი)">±</button>') + '</span>';
       }).join('') + '</div>' +
-        (dn ? '' : '<div class="actions"><button class="btn primary" data-act="check">შემოწმება</button></div><div class="fmt-hint">ჩაწერე ათწილადით (მაგალითად 0.375); მძიმეც მიიღება. ' + (st.hintFmt || '') + '</div>');
+        (dn ? '' : '<div class="actions"><button class="btn primary" data-act="check">შემოწმება</button></div><div class="fmt-hint">' + (st.hintFmt || fieldsHint(kinds)) + '</div>');
     } else {
+      var kind = numKind(st, st.a, st.q);
       var val = dn ? fmtNum(st.a) : V.input;
       body = '<div class="numrow"><span class="inwrap"><input id="ans" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + String(val).replace(/"/g, '&quot;') + '"' +
-        (dn ? ' disabled' : '') + ' placeholder="' + (st.int ? 'მთელი რიცხვი' : 'მაგ.: 0.375') + '" aria-label="პასუხი">' +
+        (dn ? ' disabled' : '') + ' placeholder="' + KIND_PH[kind] + '" aria-label="პასუხი">' +
         (dn ? '' : '<button type="button" class="sign" data-act="sign" data-for="ans" aria-label="ნიშნის შეცვლა (მინუსი)">±</button>') + '</span>' +
         (dn ? '' : '<button class="btn primary" data-act="check">შემოწმება</button>') + '</div>' +
-        (dn ? '' : '<div class="fmt-hint">' + (st.hintFmt || (st.int ? 'ჩაწერე მთელი რიცხვი.' : (st.pct ? 'ჩაწერე პროცენტების რიცხვი (მაგალითად 21.7); ნიშანი % საჭირო არ არის.' : 'ჩაწერე ათწილადით (მაგალითად 0.375); მძიმეც მიიღება, წილადიც.'))) + '</div>');
+        (dn ? '' : '<div class="fmt-hint">' + (st.hintFmt || KIND_HINT[kind]) + '</div>');
     }
     if (dn) {
       if (a.miss) fb = '<div class="fb bad" role="status">✗ არასწორია. სწორი პასუხი: ' + answerText(st) + '</div>';
@@ -632,19 +634,62 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
   function render() { renderNav(); renderMain(); }
 
   /* ───── პასუხების შემოწმება ───── */
+  /* dec: რამდენი ათწილადი ნიშანი ჩაწერა მომხმარებელმა (წილადისთვის Infinity) */
   function parseNum(str) {
     var s = String(str).trim().replace(/\s+/g, '').replace(/,/g, '.').replace(/[−–]/g, '-');
     var pct = false;
     if (s.slice(-1) === '%') { pct = true; s = s.slice(0, -1); }
     var m = s.match(/^(-?\d*\.?\d+(?:e[-+]?\d+)?)(?:\/(\d*\.?\d+))?$/i);
     if (!m) return null;
-    var v = parseFloat(m[1]);
+    var v = parseFloat(m[1]), dec = Infinity;
     if (m[2] !== undefined) { var d = parseFloat(m[2]); if (d === 0) return null; v = v / d; }
-    return { v: v, pct: pct };
+    else if (!/e/i.test(m[1])) { var dot = m[1].indexOf('.'); dec = dot < 0 ? 0 : m[1].length - dot - 1; }
+    return { v: v, pct: pct, dec: dec };
   }
-  function numUser(st, p) { return st.pct ? p.v : (p.pct ? p.v / 100 : p.v); }
-  function numTol(st) { return st.int ? 0 : (st.tol !== undefined ? st.tol : 0.006); }
-  function close(st, v) { return Math.abs(v - st.a) <= numTol(st) + 1e-9; }
+  /* ველისთვის მომხმარებლის რიცხვი და მისი ათწილადი ნიშნები (პროცენტით ჩაწერილი ალბათობა 100-ზე იყოფა) */
+  function numUser(f, p) {
+    if (!f.pct && p.pct) return { v: p.v / 100, dec: p.dec + 2 };
+    return { v: p.v, dec: p.dec };
+  }
+  function numTol(f) { return f.int ? 0 : (f.tol !== undefined ? f.tol : 0.006); }
+  /* რამდენი ათწილადი ნიშანი მაინც სჭირდება დამრგვალებულ პასუხს */
+  function numDmin(f) { var A = Math.abs(f.a); return f.dmin !== undefined ? f.dmin : (A >= 100 ? 0 : A >= 10 ? 1 : 2); }
+  /* სწორია: ზუსტი პასუხი დაშვებული ცდომილებით, ან სწორად დამრგვალებული პასუხი */
+  function numOk(f, u) {
+    var a = f.a, diff = Math.abs(u.v - a);
+    if (f.int) return diff < 1e-9;
+    if (diff <= numTol(f) + 1e-9) return true;
+    if (!isFinite(u.dec) || u.dec < numDmin(f)) return false;
+    if (u.v === 0 && a !== 0) return false;
+    return diff <= 0.5 * Math.pow(10, -u.dec) + 1e-9;
+  }
+  /* მიახლოებით სწორია, მაგრამ ზედმეტად უხეშადაა დამრგვალებული */
+  function numCoarse(f, u) {
+    if (f.int || !isFinite(u.dec)) return false;
+    var diff = Math.abs(u.v - f.a);
+    return (u.dec < numDmin(f) || (u.v === 0 && f.a !== 0)) && diff <= 0.5 * Math.pow(10, -u.dec) + 1e-9;
+  }
+  var COARSE = 'მიახლოებით სწორია, მაგრამ დამრგვალება ზედმეტად უხეშია: ჩაწერე მეტი ათწილადი ნიშნით.';
+  /* პასუხის სახე: მთელი რიცხვი, პროცენტი თუ ნებისმიერი რიცხვი. ალბათობა 0 ან 1 მთელ რიცხვად არ ცხადდება. */
+  function numKind(f, a, q) {
+    if (f.pct) return 'pct';
+    if (f.int) return 'int';
+    if (Number.isInteger(a) && !((a === 0 || a === 1) && /ალბათობ|P\(|F\(/.test(String(q || '')))) return 'int';
+    return 'num';
+  }
+  var KIND_PH = { int: 'მთელი რიცხვი', pct: 'პროცენტი', num: 'რიცხვი' };
+  var ROUND_OK = 'დამრგვალებული პასუხიც მიიღება.';
+  var KIND_HINT = {
+    int: 'ჩაწერე მთელი რიცხვი.',
+    pct: 'ჩაწერე პროცენტების რიცხვი, % ნიშნის გარეშე. ' + ROUND_OK,
+    num: 'ჩაწერე რიცხვი. შეგიძლია წილადიც ჩაწერო (მაგალითად 3/8); ათწილადში მძიმეც მიიღება. ' + ROUND_OK
+  };
+  function fieldsHint(kinds) {
+    var hasNum = kinds.indexOf('num') >= 0, hasPct = kinds.indexOf('pct') >= 0;
+    if (!hasNum && !hasPct) return 'ყველა ველში მთელი რიცხვი ჩაწერე.';
+    return 'ჩაწერე რიცხვები. შეგიძლია წილადიც ჩაწერო (მაგალითად 3/8); ათწილადში მძიმეც მიიღება. ' + ROUND_OK +
+      (hasPct ? ' პროცენტები % ნიშნის გარეშე ჩაწერე.' : '');
+  }
   function setEq(x, y) {
     if (x.length !== y.length) return false;
     return x.slice().sort().join() === y.slice().sort().join();
@@ -680,27 +725,29 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
     if (st.t === 'num') {
       var inp = document.getElementById('ans'); V.input = inp ? inp.value : '';
       var p = parseNum(V.input);
-      if (!p) { V.fb = 'ჩაწერე რიცხვი, მაგალითად 0.375.'; render(); focusInput(); return; }
+      if (!p) { V.fb = 'ჩაწერე რიცხვი.'; render(); focusInput(); return; }
       var u = numUser(st, p);
-      if (close(st, u)) { finish(st, {}); render(); return; }
+      if (numOk(st, u)) { finish(st, {}); render(); return; }
+      if (numCoarse(st, u)) { V.fb = COARSE; render(); focusInput(); return; }
       var msg = 'ჯერ არა. სცადე ისევ.';
-      (st.traps || []).forEach(function (t) { if (Math.abs(u - t[0]) <= (t[2] !== undefined ? t[2] : Math.max(numTol(st), 0.006)) + 1e-9) msg = t[1]; });
+      (st.traps || []).forEach(function (t) { if (Math.abs(u.v - t[0]) <= (t[2] !== undefined ? t[2] : Math.max(numTol(st), 0.006)) + 1e-9) msg = t[1]; });
       wrongTry(st, msg);
       render(); if (!L.test) focusInput();
     } else if (st.t === 'nums') {
       var els = document.querySelectorAll('.fin');
       V.inputs = []; V.bad = [];
-      var empty = false;
+      var empty = false, coarse = false;
       Array.prototype.forEach.call(els, function (el, k) {
         V.inputs[k] = el.value;
         var f = st.fields[k], q = parseNum(el.value);
         if (!q) { empty = true; V.bad.push(k); return; }
-        var v = f.pct ? q.v : (q.pct ? q.v / 100 : q.v);
-        var tol = f.int ? 0 : (f.tol !== undefined ? f.tol : 0.006);
-        if (Math.abs(v - f.a) > tol + 1e-9) V.bad.push(k);
+        var u = numUser(f, q);
+        if (!numOk(f, u)) { V.bad.push(k); if (numCoarse(f, u)) coarse = true; }
       });
       if (!V.bad.length) { finish(st, {}); render(); return; }
-      wrongTry(st, empty ? 'შეავსე ყველა ველი რიცხვით.' : (V.bad.length === 1 ? 'ერთი ველი ჯერ არასწორია (წითლად მონიშნული).' : V.bad.length + ' ველი ჯერ არასწორია (წითლად მონიშნული).'));
+      if (empty) { V.fb = 'შეავსე ყველა ველი რიცხვით.'; render(); return; }
+      if (coarse) { V.fb = COARSE; render(); return; }
+      wrongTry(st, V.bad.length === 1 ? 'ერთი ველი ჯერ არასწორია (წითლად მონიშნული).' : V.bad.length + ' ველი ჯერ არასწორია (წითლად მონიშნული).');
       render();
     } else if (st.t === 'multi') {
       if (setEq(V.picks, st.a)) { finish(st, {}); }
