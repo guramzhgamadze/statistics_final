@@ -2,7 +2,8 @@
 // usage: node lint.js [--plant]
 // Fails (exit 1) on: "/" or ":" or "÷" used in text, "^", "_{", "sqrt", "\frac", a bare √ without {…},
 // an ASCII hyphen used as a minus, "*" as multiplication, combining macron, unbalanced [[ ]] or ~ ~,
-// and malformed steps (missing answers, answer index out of range).
+// a bare list of C(n, k) values, and malformed steps (missing answers, answer index out of range,
+// two steps of one lesson saved under the same key).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -12,6 +13,7 @@ if (process.argv.includes('--plant')) {
   LESSONS[0].steps.push({ t: 'num', q: 'ერთი მეორედი 1/2 და √5 და x - 3 და 5 : 2 და a^2 და 2 * 3', a: 0.5, sol: '[[1|2]' });
   LESSONS[0].steps.push({ t: 'mc', q: 'x', opts: ['a', 'b'], a: 3, sol: 's' });
   LESSONS[0].steps.push({ t: 'num', q: 'x', a: 'abc', sol: 's' });
+  LESSONS[0].steps.push({ t: 'learn', title: 'x', html: 'სამჯერ აგდებენ (C(3, k): 1, 3, 3, 1)', sid: 0 });
 }
 
 const problems = [];
@@ -33,6 +35,7 @@ const RULES = [
   [/[\dA-Za-zσμ)\]]\s-\s[\dA-Za-z(σμ[]/, 'დეფისი მინუსის ნაცვლად'],
   [/\d\s*\*\s*\d/, 'ვარსკვლავი გამრავლების ნიშნად'],
   [/̄/, 'ზედა ხაზის კომბინირებული სიმბოლო (გამოიყენე ~x~)'],
+  [/C\([^()]*k\)[^.;:]{0,30}:\s*\d+,/, 'C(n, k)-ის რიცხვები ჩამოწერილია, მაგრამ არ წერია, რას ნიშნავს თითოეული'],
 ];
 function check(where, s) {
   if (s === undefined || s === null || typeof s === 'number' || typeof s === 'boolean') return;
@@ -56,6 +59,8 @@ const STRUCT = [];
 LESSONS.forEach((L) => {
   check(`${L.id}.title`, L.title);
   check(`${L.id}.recap`, L.recap);
+  const saved = L.steps.map((st, i) => String(st.sid === undefined ? i : st.sid));
+  if (new Set(saved).size !== saved.length) STRUCT.push([L.id, 'ორი ნაბიჯი ერთი გასაღებით ინახება (sid)']);
   L.steps.forEach((st, i) => {
     const w = `${L.id}.${i + 1}`;
     for (const k of ['title', 'html', 'q', 'sol', 'hint', 'model', 'at', 'opts', 'why']) check(`${w}.${k}`, st[k]);

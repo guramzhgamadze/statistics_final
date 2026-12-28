@@ -50,6 +50,8 @@ key("17", [P(c5, lambda o: h(o) % 2 == 1 and t(o) % 2 == 0), P(c5, lambda o: h(o
            P(c5, lambda o: h(o) % 2 == 0), P(c5, lambda o: h(o) % 2 == 0 and t(o) % 2 == 1)])
 key("18", [P(c5, lambda o: h(o) >= 3), P(c5, lambda o: h(o) >= 4), P(c5, lambda o: h(o) in (1, 2)),
            P(c5, lambda o: h(o) in (1, 4)), P(c5, lambda o: h(o) in (2, 3))])
+# a18, warm-up: exactly two heads in five tosses
+A.key("A18.two5", [float(sum(h(o) == 2 for o in c5)), float(P(c5, lambda o: h(o) == 2))], "outcomes, probability")
 # dice
 d2 = list(product(range(1, 7), repeat=2))
 d3 = list(product(range(1, 7), repeat=3))

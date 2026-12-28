@@ -429,7 +429,8 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
     return math(String(s).replace(/~([^~<>]+)~/g, '<span class="bar">$1</span>'));
   }
 
-  function sid(li, si) { return LESSONS[li].id + '.' + si; }
+  /* გასაღები, რომლითაც ნაბიჯის პასუხი ინახება: ნაბიჯის საკუთარი sid ან მისი ნომერი */
+  function sid(li, si) { var k = LESSONS[li].steps[si].sid; return LESSONS[li].id + '.' + (k === undefined ? si : k); }
   function done(li, si) { var a = S.ans[sid(li, si)]; return !!(a && a.ok); }
   function furthest(li) {
     var n = LESSONS[li].steps.length;
