@@ -43,7 +43,6 @@ await new Promise((ok, no) => {
 });
 const waiting = new Map();
 const bad = [];
-let loaded = () => {};
 let last = 0;
 socket.onmessage = (message) => {
   const d = JSON.parse(message.data);
@@ -57,8 +56,6 @@ socket.onmessage = (message) => {
     }
   } else if (d.method === 'Runtime.exceptionThrown') {
     bad.push('error on the page: ' + (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text));
-  } else if (d.method === 'Page.loadEventFired') {
-    loaded();
   }
 };
 const send = (method, params = {}) => new Promise((ok, no) => {
@@ -80,12 +77,15 @@ const run = async (code) => {
 };
 const open = async (hash) => {
   await send('Page.navigate', { url: 'about:blank' });
-  await wait(60);
-  const done = new Promise((r) => {
-    loaded = r;
-  });
   await send('Page.navigate', { url: PAGE + hash });
-  await done;
+  // asks the page itself: the load event of about:blank can come late
+  for (let i = 0; i < 300; i += 1) {
+    if (await run(`location.href.startsWith(${JSON.stringify(PAGE)}) && document.readyState === 'complete' && !!document.querySelector('.lnum')`).catch(() => false)) {
+      return;
+    }
+    await wait(50);
+  }
+  throw new Error('the page does not open: ' + PAGE + hash);
 };
 const press = async (find) => {
   const [x, y] = await run(`(() => {
