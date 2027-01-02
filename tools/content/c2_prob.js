@@ -751,8 +751,8 @@ ${tbl(null, null, [['გერბი', 0, 1, 2, 3, 4, 5], ['საფასუ�
 /* ═══════ 20. კამათელი და განმეორებითი ცდები (კრებული 19–21, 25, 27, 28) ═══════ */
 /* sid: რა გასაღებით ინახება ნაბიჯი. რიცხვები ძველი ნომრებია, უკვე გავლილი პასუხები მათზე რჩება. */
 const FACES = [1, 2, 3, 4, 5, 6];
-const sumsTable = (marked) => '<div class="tbl-wrap"><table class="ft"><thead>' +
-  '<tr><th rowspan="2">პირველი<small>გაგორება</small></th><th colspan="6">მეორე გაგორება</th></tr>' +
+const sumsTable = (marked) => '<div class="tbl-wrap"><table class="ft cols"><colgroup><col style="width:28%"><col span="6" style="width:12%"></colgroup><thead>' +
+  '<tr><th rowspan="2">პირველი<br>გაგორება</th><th colspan="6">მეორე გაგორება</th></tr>' +
   '<tr>' + FACES.map((j) => `<th>${j}</th>`).join('') + '</tr></thead><tbody>' +
   FACES.map((i) => `<tr><th>${i}</th>` + FACES.map((j) => `<td${i + j === marked ? ' class="hl"' : ''}>${i + j}</td>`).join('') + '</tr>').join('') +
   '</tbody></table></div>';

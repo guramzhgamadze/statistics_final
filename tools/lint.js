@@ -2,7 +2,8 @@
 // usage: node lint.js [--plant]
 // Fails (exit 1) on: "/" or ":" or "÷" used in text, "^", "_{", "sqrt", "\frac", a bare √ without {…},
 // an ASCII hyphen used as a minus, "*" as multiplication, combining macron, unbalanced [[ ]] or ~ ~,
-// a bare list of C(n, k) values, and malformed steps (missing answers, answer index out of range,
+// a bare list of C(n, k) values, a distribution law given in an explanation as two bare lists,
+// and malformed steps (missing answers, answer index out of range,
 // two steps of one lesson saved under the same key, a lesson to learn first marked as not in the final).
 'use strict';
 const fs = require('fs');
@@ -14,6 +15,8 @@ if (process.argv.includes('--plant')) {
   LESSONS[0].steps.push({ t: 'mc', q: 'x', opts: ['a', 'b'], a: 3, sol: 's' });
   LESSONS[0].steps.push({ t: 'num', q: 'x', a: 'abc', sol: 's' });
   LESSONS[0].steps.push({ t: 'learn', title: 'x', html: 'სამჯერ აგდებენ (C(3, k): 1, 3, 3, 1)', sid: 0 });
+  LESSONS[0].steps.push({ t: 'learn', title: 'x', html: '<p>მაგალითი: X = 1 და 3, ალბათობები 0.5 და 0.5.</p>', sid: 'law1' });
+  LESSONS[0].steps.push({ t: 'learn', title: 'x', html: '<p><b>ნიმუში:</b> ξ: −1, 1, 4; P: 0.15, 0.25, 0.6.</p>', sid: 'law2' });
   LESSONS.find((L) => L.id === 'r10').tag = 'ფინალურში არ შედის';
 }
 
@@ -56,6 +59,7 @@ function check(where, s) {
     }
   }
 }
+const BARELAW = /[XYξη]\s?[:=]\s?−?\d[\d.]*(?:(?:,| და) −?\d[\d.]*)+[;,.]? (?:და )?(?:P:|ალბათობ)/;
 const STRUCT = [];
 LESSONS.forEach((L) => {
   check(`${L.id}.title`, L.title);
@@ -73,6 +77,8 @@ LESSONS.forEach((L) => {
     if (st.t === 'nums' && !(Array.isArray(st.fields) && st.fields.length && st.fields.every((f) => typeof f.a === 'number' && isFinite(f.a)))) STRUCT.push([w, 'nums: ველები არასწორია']);
     if (st.t === 'open' && !st.model) STRUCT.push([w, 'open: ნიმუში აკლია']);
     if (st.t !== 'learn' && st.t !== 'open' && !st.sol) STRUCT.push([w, 'ამოხსნა (sol) აკლია']);
+    const law = st.t === 'learn' && textOf(st.html).match(BARELAW);
+    if (law) STRUCT.push([w, 'განაწილების კანონი მშრალი ჩამონათვალითაა, ცხრილი სჭირდება', law[0]]);
   });
 });
 for (const [k, v] of Object.entries(REFS)) check(`REFS.${k}`, typeof v === 'string' ? v : v.html);

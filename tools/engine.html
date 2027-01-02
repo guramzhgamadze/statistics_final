@@ -117,9 +117,10 @@ button{font:inherit;color:inherit}
 .key{border-left:4px solid var(--accent);padding:8px 12px;background:var(--accent-soft);border-radius:0 8px 8px 0}
 .steps{counter-reset:st;list-style:none;padding-left:0!important}
 .steps>li{counter-increment:st;position:relative;padding-left:2.1em}
+.steps .tbl-wrap{margin:6px 0}
 .steps>li::before{content:counter(st);position:absolute;left:0;top:.1em;width:1.55em;height:1.55em;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.85rem;display:grid;place-items:center}
 .sym{font-size:.92rem;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.sym b{display:block;margin-bottom:4px}
+.sym>b{display:block;margin-bottom:4px}
 
 /* მათემატიკა */
 .formula,.m{font-family:var(--math)}
@@ -161,6 +162,11 @@ sub,sup{line-height:0}
 .ft.wrap td{white-space:normal}
 .ft.left th,.ft.left td{text-align:left}
 .ft td.hl{background:var(--hint-soft);color:var(--hint);font-weight:700}
+/* სვეტები ხაზებით გამოყოფილი, რიცხვები წარწერის ქვეშ */
+.ft.cols{--rule:color-mix(in srgb,var(--muted) 45%,var(--line))}
+.ft.cols th,.ft.cols td{text-align:center;border-right:1px solid var(--rule)}
+.ft.cols tr>:last-child{border-right:0}
+.ft.cols tbody th{background:var(--accent-soft)}
 .ft.z{font-size:.84rem}
 .ft.z th,.ft.z td{padding:4px 6px}
 @media (max-width:480px){.ft{font-size:.86rem}.ft th,.ft td{padding:6px 6px}.ft caption{padding:8px 8px}}
