@@ -1,11 +1,7 @@
 /* ნაწილი VII: წარსული ბილეთები, ამოცანა-ამოცანა */
 part('VII. ბილეთები და სავარჯიშო ვარიანტები');
 
-const sgn = (v) => String(v).replace(/-/g, '−');
-const num4 = (v, d = 4) => sgn(Math.round(v * 10 ** d) / 10 ** d);
 const stmt = (html) => `<div class="stmt">${html}</div>`;
-// "=" when the shown rounding is exact, "≈" otherwise
-const eq = (v, d) => (Math.abs(v - Math.round(v * 10 ** d) / 10 ** d) < 1e-9 ? '=' : '≈');
 
 /* ───── დამხმარეები: ერთი ამოცანის სავარჯიშოები ───── */
 function cvSteps(data, keyName) {
@@ -13,20 +9,20 @@ function cvSteps(data, keyName) {
   const ss = data.reduce((a, x) => a + (x - m) ** 2, 0), s = Math.sqrt(ss / (n - 1)), cv = 100 * s / m;
   return [nums('გამოთვალე საშუალო, სტანდარტული გადახრა S და ვარიაციის კოეფიციენტი C<sub>Var</sub>. C<sub>Var</sub> პროცენტებში ჩაწერე.',
     [{ lab: '~x~ =', a: m, tol: 0.001, key: [keyName, 0] }, { lab: 'S =', a: s, tol: 0.006, at: num4(s, 3), key: [keyName, 2] }, { lab: 'C<sub>Var</sub> =', a: cv, tol: 0.1, pct: true, at: num4(cv, 2) + '%', key: [keyName, 3] }],
-    `~x~ = [[${sgn(data.reduce((a, b) => a + b, 0))}|${n}]] = ${num4(m, 2)}; SS = ${num4(ss, 2)}; S<sup>2</sup> = [[${num4(ss, 2)}|${n - 1}]] ${eq(ss / (n - 1), 3)} ${num4(ss / (n - 1), 3)}; S ${eq(s, 3)} ${num4(s, 3)}; C<sub>Var</sub> = [[S|~x~]] · 100% ${eq(cv, 2)} ${num4(cv, 2)}%.`,
+    cvSol(data),
     `ჯერ იპოვე საშუალო ~x~ და გადახრების კვადრატების ჯამი SS = ∑(x − ~x~)<sup>2</sup>. შერჩევაში ${n} მნიშვნელობაა, ამიტომ S<sup>2</sup> = [[SS|${n - 1}]]; S მისი კვადრატული ფესვია. ბოლოს C<sub>Var</sub> = [[S|~x~]] · 100%.`)];
 }
 function cvCompareSteps(C, F, key) {
-  const one = (d) => { const n = d.length, m = d.reduce((a, b) => a + b, 0) / n, ss = d.reduce((a, x) => a + (x - m) ** 2, 0), s = Math.sqrt(ss / (n - 1)); return { m, ss, s, cv: 100 * s / m }; };
+  const one = (d) => { const n = d.length, m = d.reduce((a, b) => a + b, 0) / n, ss = d.reduce((a, x) => a + (x - m) ** 2, 0), s = Math.sqrt(ss / (n - 1)); return 100 * s / m; };
   const c = one(C), f = one(F);
   return [
     nums('გამოთვალე ორივე შერჩევის ვარიაციის კოეფიციენტი C<sub>Var</sub> და პროცენტებში ჩაწერე.', [
-      { lab: 'ცელსიუსი, C<sub>Var</sub> =', a: c.cv, tol: 0.1, pct: true, at: num4(c.cv, 2) + '%', key: [key + '.cvC', 3] },
-      { lab: 'ფარენჰაიტი, C<sub>Var</sub> =', a: f.cv, tol: 0.1, pct: true, at: num4(f.cv, 2) + '%', key: [key + '.cvF', 3] }],
-    `ცელსიუსი: ~x~ = ${num4(c.m, 2)}, SS = ${num4(c.ss, 2)}, S ≈ ${num4(c.s, 3)}, C<sub>Var</sub> ≈ ${num4(c.cv, 2)}%. ფარენჰაიტი: ~x~ = ${num4(f.m, 2)}, SS = ${num4(f.ss, 2)}, S ≈ ${num4(f.s, 3)}, C<sub>Var</sub> ≈ ${num4(f.cv, 2)}%.`,
+      { lab: 'ცელსიუსი, C<sub>Var</sub> =', a: c, tol: 0.1, pct: true, at: num4(c, 2) + '%', key: [key + '.cvC', 3] },
+      { lab: 'ფარენჰაიტი, C<sub>Var</sub> =', a: f, tol: 0.1, pct: true, at: num4(f, 2) + '%', key: [key + '.cvF', 3] }],
+    cvPairSol(C, F),
     `თითოეული შერჩევისთვის იპოვე საშუალო ~x~ და გადახრების კვადრატების ჯამი SS. შერჩევაში ${C.length} მნიშვნელობაა, ამიტომ S<sup>2</sup> = [[SS|${C.length - 1}]]; S მისი კვადრატული ფესვია, C<sub>Var</sub> = [[S|~x~]] · 100%.`),
-    mc('რომელი შერჩევაა უფრო ცვალებადი?', ['ცელსიუსით გაზომილი', 'ფარენჰაიტით გაზომილი', 'ერთნაირად ცვალებადია'], f.cv > c.cv ? 1 : 0,
-      `ფარენჰაიტის C<sub>Var</sub> (${num4(f.cv, 1)}%) მეტია ცელსიუსისაზე (${num4(c.cv, 1)}%): საშუალოსთან შედარებით ის უფრო ცვალებადია.`, 'უფრო ცვალებადია ის შერჩევა, რომლის C<sub>Var</sub>-იც მეტია.'),
+    mc('რომელი შერჩევაა უფრო ცვალებადი?', ['ცელსიუსით გაზომილი', 'ფარენჰაიტით გაზომილი', 'ერთნაირად ცვალებადია'], f > c ? 1 : 0,
+      `ფარენჰაიტის C<sub>Var</sub> (${num4(f, 1)}%) მეტია ცელსიუსისაზე (${num4(c, 1)}%): საშუალოსთან შედარებით ის უფრო ცვალებადია.`, 'უფრო ცვალებადია ის შერჩევა, რომლის C<sub>Var</sub>-იც მეტია.', undefined, { what: 'ორი შერჩევის შედარება' }),
   ];
 }
 // lecture 2: place n·p/100; a fraction -> the next whole place, a whole number -> the mean of that place and the next
@@ -39,10 +35,11 @@ function pctStep(data, ps, key) {
       ? `ეს მთელი რიცხვია, ამიტომ ვიღებთ მე-${k} და მე-${k + 1} რიცხვების საშუალოს: [[${sgn(row[k - 1])} + ${sgn(row[k])}|2]] = ${sgn(a)}.</p>`
       : `ეს წილადი რიცხვია, ამიტომ ვიღებთ მის მთელ ნაწილს და 1-ს ვუმატებთ: ${k} + 1 = ${k + 1}. მე-${k + 1} რიცხვია ${sgn(a)}.</p>`) };
   });
-  return nums(`იპოვე ამ მონაცემების ${ps.map((p) => `${p}-პროცენტილი`).join(' და ')}.`,
+  const what = ps.map((p) => `${p}-პროცენტილი`).join(' და ');
+  return nums(`იპოვე ამ მონაცემების ${what}.`,
     one.map((o, i) => ({ lab: `${o.p}-პროცენტილი:`, a: o.a, tol: 0.001, key: [key, i] })),
     `<p>მონაცემები ზრდის მიხედვით: ${row.map(sgn).join(', ')}.</p>${one.map((o) => o.sol).join('')}`,
-    `ჯერ დაალაგე მონაცემები ზრდის მიხედვით. მერე გამოთვალე [[n · p|100]], სადაც n = ${n}. თუ წილადი რიცხვი გამოვიდა, მის მთელ ნაწილს 1 დაუმატე და ამ ნომრის რიცხვი აიღე; თუ მთელი, ამ ნომრისა და მომდევნო რიცხვის საშუალო აიღე.`);
+    `ჯერ დაალაგე მონაცემები ზრდის მიხედვით. მერე გამოთვალე [[n · p|100]], სადაც n = ${n}. თუ წილადი რიცხვი გამოვიდა, მის მთელ ნაწილს 1 დაუმატე და ამ ნომრის რიცხვი აიღე; თუ მთელი, ამ ნომრისა და მომდევნო რიცხვის საშუალო აიღე.`, { what });
 }
 function binomAtLeast(n, p, k) {
   let s = 0; for (let j = k; j <= n; j++) { let c = 1; for (let t = 0; t < j; t++) c = c * (n - t) / (t + 1); s += c * p ** j * (1 - p) ** (n - j); } return s;
@@ -91,7 +88,6 @@ function rvSteps(o) {
   const M = xs.reduce((a, x, i) => a + x * ps[i], 0), M2 = xs.reduce((a, x, i) => a + x * x * ps[i], 0), D = M2 - M * M;
   const out = [];
   const s = o.sym || 'ξ';
-  const px = (x) => (x < 0 ? `(${sgn(x)})` : sgn(x));
   const andList = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} და ${a[a.length - 1]}` : a[0]);
   if (o.F !== undefined) {
     const fields = [{ lab: `x < ${sgn(xs[0])}:`, a: 0, tol: 0.001 }];
@@ -104,16 +100,16 @@ function rvSteps(o) {
     const i0 = xs.filter((x) => x <= o.F).length - 1, f0 = sgn(o.F);
     const where = i0 < 0 ? `${f0} < ${sgn(xs[0])}` : i0 === xs.length - 1 ? `${f0} ≥ ${sgn(xs[i0])}` : `${sgn(xs[i0])} ≤ ${f0} < ${sgn(xs[i0 + 1])}`;
     out.push(num(`იპოვე F(${f0}).`, Math.round(v * 1e9) / 1e9, `${where}, ამიტომ F(${f0}) = ${sgn(Math.round(v * 1e6) / 1e6)}.`,
-      `ჯერ გაარკვიე, რომელ შუალედშია ${f0}; F(${f0}) ამ შუალედის მნიშვნელობაა.`, { tol: 0.001, key: o.Fkey }));
+      `ჯერ გაარკვიე, რომელ შუალედშია ${f0}; F(${f0}) ამ შუალედის მნიშვნელობაა.`, { tol: 0.001, key: o.Fkey, what: `F(${f0})` }));
   }
   if (o.mode) {
     const top = Math.max(...ps); const modes = xs.filter((x, i) => ps[i] === top);
     out.push(num('იპოვე მოდა.', modes[0], `უდიდესი ალბათობა ${sgn(top)}-ია და ის მნიშვნელობა ${sgn(modes[0])}-ს აქვს, ამიტომ მოდა ${sgn(modes[0])}-ია.`,
-      'მოდა ის მნიშვნელობაა, რომელსაც უდიდესი ალბათობა აქვს. ჩაწერე თვითონ მნიშვნელობა და არა მისი ალბათობა.', { int: true, key: [key + '.rv', 'modes', 0] }));
+      'მოდა ის მნიშვნელობაა, რომელსაც უდიდესი ალბათობა აქვს. ჩაწერე თვითონ მნიშვნელობა და არა მისი ალბათობა.', { int: true, key: [key + '.rv', 'modes', 0], what: 'მოდა' }));
     const im = F.findIndex((v) => v >= 0.5 - 1e-12), med = xs[im];
     const steps = xs.slice(0, im + 1).map((x, i) => `F(${sgn(x)}) = ${sgn(F[i])} ${i < im ? '<' : '≥'} 0.5`);
     out.push(num('იპოვე მედიანა.', med, `${steps.join('; ')}. მედიანა ${sgn(med)}-ია.`,
-      'მედიანა პირველი მნიშვნელობაა, რომელზეც დაგროვილი ალბათობა F 0.5-ს მიაღწევს ან გადააჭარბებს.', { int: true, key: [key + '.rv', 'median'] }));
+      'მედიანა პირველი მნიშვნელობაა, რომელზეც დაგროვილი ალბათობა F 0.5-ს მიაღწევს ან გადააჭარბებს.', { int: true, key: [key + '.rv', 'median'], what: 'მედიანა' }));
   }
   if (o.eta) {
     const L = lawOf(xs, ps, o.eta.f), e = o.eta.sym;
@@ -121,27 +117,27 @@ function rvSteps(o) {
     out.push(nums(`ააგე ${o.eta.label} სიდიდის განაწილების კანონი: ჩაწერე თითოეული მნიშვნელობის ალბათობა.`,
       L.map(([y, p], i) => ({ lab: `P(${e} = ${sgn(y)}) =`, a: p, tol: 0.001, key: o.eta.key ? [o.eta.key, i, 1] : undefined })),
       o.eta.sol ? o.eta.sol(xs, ps) : `${s} = ${xs.map(sgn).join(', ')} მნიშვნელობებისთვის ${e} = ${ys.join(', ')}. ${L.length < xs.length ? 'ტოლი მნიშვნელობები ერთ მნიშვნელობად ერთიანდება და მათი ალბათობები იკრიბება. ' : ''}მნიშვნელობების ზრდის მიხედვით: ${L.map(([y, p]) => `P(${e} = ${sgn(y)}) = ${sgn(p)}`).join('; ')}.`,
-      `ჯერ ყოველი ${s}-ისთვის გამოთვალე ${e}-ის მნიშვნელობა. თუ ორი ერთნაირი მნიშვნელობა გამოვა, ერთად ჩაწერე და მათი ალბათობები შეკრიბე.`));
+      `ჯერ ყოველი ${s}-ისთვის გამოთვალე ${e}-ის მნიშვნელობა. თუ ორი ერთნაირი მნიშვნელობა გამოვა, ერთად ჩაწერე და მათი ალბათობები შეკრიბე.`, { what: o.eta.label }));
   }
   if (o.P) {
     const [a, b, lc, rc] = o.P;
     const inside = xs.map((x, i) => [x, ps[i]]).filter(([x]) => (lc ? x >= a : x > a) && (rc ? x <= b : x < b));
     const v = Math.round(inside.reduce((t, [, p]) => t + p, 0) * 1e9) / 1e9;
     const sum = inside.length > 1 ? `${inside.map(([, p]) => sgn(p)).join(' + ')} = ${sgn(v)}` : sgn(v);
-    out.push(num(`იპოვე P(${sgn(a)} ${lc ? '≤' : '<'} ${s} ${rc ? '≤' : '<'} ${sgn(b)}).`, v,
+    const what = `P(${sgn(a)} ${lc ? '≤' : '<'} ${s} ${rc ? '≤' : '<'} ${sgn(b)})`;
+    out.push(num(`იპოვე ${what}.`, v,
       inside.length ? `შუალედში ხვდება ${inside.length > 1 ? 'მნიშვნელობები' : 'მნიშვნელობა'} ${andList(inside.map(([x]) => sgn(x)))}, ამიტომ P = ${sum}.` : 'შუალედში არცერთი მნიშვნელობა არ ხვდება, ამიტომ P = 0.',
-      'იპოვე მნიშვნელობები, რომლებიც შუალედში ხვდება, და მათი ალბათობები შეკრიბე. ყურადღება მიაქციე, სად წერია ≤ და სად <.', { tol: 0.001, key: o.Pkey }));
+      'იპოვე მნიშვნელობები, რომლებიც შუალედში ხვდება, და მათი ალბათობები შეკრიბე. ყურადღება მიაქციე, სად წერია ≤ და სად <.', { tol: 0.001, key: o.Pkey, what }));
   }
   if (o.D) {
     const [c, label] = o.D;
-    const sq = (v) => (v < 0 ? `(${num4(v)})<sup>2</sup>` : `${num4(v)}<sup>2</sup>`);
     out.push(nums(`გამოთვალე M(${s}), M(${s}<sup>2</sup>), D(${s}) და ${label}.`, [
       { lab: `M(${s}) =`, a: M, tol: 0.001, key: [key + '.rv', 'M'] },
       { lab: `M(${s}<sup>2</sup>) =`, a: M2, tol: 0.001, key: [key + '.rv', 'M2'] },
       { lab: `D(${s}) =`, a: D, tol: 0.001, key: [key + '.rv', 'D'] },
       { lab: `${label} =`, a: c * c * D, tol: 0.01, key: o.Dkey }],
-    `M(${s}) = ${xs.map((x, i) => `${px(x)} · ${sgn(ps[i])}`).join(' + ')} = ${num4(M)}; M(${s}<sup>2</sup>) = ${xs.map((x, i) => `${px(x)}<sup>2</sup> · ${sgn(ps[i])}`).join(' + ')} = ${num4(M2)}; D(${s}) = ${num4(M2)} − ${sq(M)} = ${num4(D)}; ${label} = ${sq(c)} · D(${s}) = ${c * c} · ${num4(D)} = ${num4(c * c * D)}.`,
-    `M(${s}) = ∑x · p, M(${s}<sup>2</sup>) = ∑x<sup>2</sup> · p, D(${s}) = M(${s}<sup>2</sup>) − (M(${s}))<sup>2</sup>. ბოლოს გამოიყენე წესი D(a${s} + b) = a<sup>2</sup> · D(${s}).`));
+    varSol(xs, ps, c, label, s),
+    `M(${s}) = ∑x · p, M(${s}<sup>2</sup>) = ∑x<sup>2</sup> · p, D(${s}) = M(${s}<sup>2</sup>) − (M(${s}))<sup>2</sup>. ბოლოს გამოიყენე წესი D(a${s} + b) = a<sup>2</sup> · D(${s}).`, { what: label }));
   }
   return out;
 }
@@ -161,7 +157,7 @@ function spearSteps(rx, ry, key) {
     nums('იპოვე რანგების სხვაობების კვადრატების ჯამი ∑D<sup>2</sup> და სპირმენის კოეფიციენტი r<sub>s</sub>.', [{ lab: '∑D<sup>2</sup> =', a: s, tol: 0, key: [key, 0] }, { lab: 'r<sub>s</sub> =', a: rs, tol: 0.002, key: [key, 1] }],
       spearTable(rx, ry) + `r<sub>s</sub> = 1 − [[6 · ${s}|${n}(${n}<sup>2</sup> − 1)]] = 1 − [[${6 * s}|${n * (n * n - 1)}]] ≈ ${num4(rs, 3)}.`,
       `თითოეული პირისთვის D მისი ორი რანგის სხვაობაა, D = r<sub>x</sub> − r<sub>y</sub>. D<sup>2</sup>-ები შეკრიბე და ჩასვი ფორმულაში r<sub>s</sub> = 1 − [[6 · ∑D<sup>2</sup>|N(N<sup>2</sup> − 1)]], სადაც N = ${n} წყვილების რაოდენობაა.`),
-    mc('რამდენად ძლიერია კავშირი ამ ორ ნიშანს შორის?', ['სუსტი', 'საშუალო', 'ძლიერი'], strength, strengthSol('r<sub>s</sub>', rs), strengthHint('r<sub>s</sub>')),
+    mc('რამდენად ძლიერია კავშირი ამ ორ ნიშანს შორის?', ['სუსტი', 'საშუალო', 'ძლიერი'], strength, strengthSol('r<sub>s</sub>', rs), strengthHint('r<sub>s</sub>'), undefined, { what: 'დასკვნა კავშირის შესახებ' }),
   ];
 }
 function spearTable(rx, ry) { return spTable(rx, ry); }
@@ -174,12 +170,12 @@ function regSteps(X, Y, x0, key, ylab) {
       { lab: '∑(y − ~y~)<sup>2</sup> =', a: g.syy, tol: 0.01, key: [key, 'syy'] }, { lab: 'r =', a: g.r, tol: 0.002, at: num4(g.r, 3), key: [key, 'r'] }],
     regTable(X, Y) + `r = [[${num4(g.sxy, 2)}|√{${num4(g.sxx, 2)} · ${num4(g.syy, 2)}}]] ≈ ${num4(g.r, 3)}.`,
       'ჯერ იპოვე ~x~ და ~y~. მერე ცხრილში ყოველი წყვილისთვის ჩაწერე x − ~x~, y − ~y~, მათი ნამრავლი და კვადრატები და თითო სვეტი შეკრიბე. r = [[∑(x − ~x~)(y − ~y~)|√{∑(x − ~x~)<sup>2</sup> · ∑(y − ~y~)<sup>2</sup>}]].'),
-    mc('რამდენად ძლიერია კავშირი X-სა და Y-ს შორის?', ['სუსტი', 'საშუალო', 'ძლიერი'], strength, strengthSol('r', g.r), strengthHint('r')),
+    mc('რამდენად ძლიერია კავშირი X-სა და Y-ს შორის?', ['სუსტი', 'საშუალო', 'ძლიერი'], strength, strengthSol('r', g.r), strengthHint('r'), undefined, { what: 'დასკვნა კავშირის შესახებ' }),
     nums(`ბ) ააგე რეგრესიის წრფის განტოლება და იპოვე ${ylab} საპროგნოზო მნიშვნელობა, როცა X = ${x0}.`, [
       { lab: 'b =', a: g.b, tol: 0.002, at: num4(g.b, 4), key: [key, 'b'] }, { lab: 'a =', a: g.a, tol: 0.05, at: num4(g.a, 3), key: [key, 'a'] },
       { lab: `ŷ(${x0}) =`, a: yp, tol: 0.05, at: num4(yp, 2), key: [key, 'pred'] }],
     `b = [[${num4(g.sxy, 2)}|${num4(g.sxx, 2)}]] ${eq(g.b, 4)} ${num4(g.b, 4)}; a = ${num4(g.my, 2)} − ${g.b < 0 ? `(${num4(g.b, 4)})` : num4(g.b, 4)} · ${num4(g.mx, 2)} ${eq(g.a, 3)} ${num4(g.a, 3)}. ŷ = ${num4(g.a, 3)} ${g.b < 0 ? '−' : '+'} ${num4(Math.abs(g.b), 4)}x; ŷ(${x0}) = ${num4(g.a, 3)} ${g.b < 0 ? '−' : '+'} ${num4(Math.abs(g.b), 4)} · ${x0} ${eq(yp, 2)} ${num4(yp, 2)}.`,
-    'b = [[∑(x − ~x~)(y − ~y~)|∑(x − ~x~)<sup>2</sup>]], a = ~y~ − b · ~x~. პროგნოზისთვის წრფის განტოლებაში ŷ = a + bx ჩასვი X-ის მოცემული მნიშვნელობა.'),
+    'b = [[∑(x − ~x~)(y − ~y~)|∑(x − ~x~)<sup>2</sup>]], a = ~y~ − b · ~x~. პროგნოზისთვის წრფის განტოლებაში ŷ = a + bx ჩასვი X-ის მოცემული მნიშვნელობა.', { what: 'რეგრესიის წრფის განტოლება და პროგნოზი' }),
   ];
 }
 const zt = (z) => ZT[Math.abs(Math.round(z * 100) / 100).toFixed(2)];
@@ -202,7 +198,7 @@ function normSteps(mu, v, a, b, share, key) {
     nums(`ბ) იპოვე z<sub>0</sub> და იმ ინტერვალის საზღვრები, რომელშიც განაწილების შუა ${pct}% ხვდება.`, [
       { lab: 'z<sub>0</sub> =', a: z0, tol: 0.006, key: [key + '.mid', 0] }, { lab: 'ქვედა:', a: lo, tol: 0.03, key: [key + '.mid', 2] }, { lab: 'ზედა:', a: hi, tol: 0.03, key: [key + '.mid', 3] }],
     `შუა ${pct}%-ის ნახევარი საშუალოს მარჯვნივაა, ამიტომ T(z<sub>0</sub>) = [[${share}|2]] = ${sgn(share / 2)}; ცხრილიდან z<sub>0</sub> ≈ ${sgn(z0)}. σ = ${sgn(s)}, საზღვრებია ${mu} ± ${sgn(z0)} · ${sgn(s)} = (${num4(lo, 2)}; ${num4(hi, 2)}).`,
-    `შუა ${pct}%-ის ნახევარი საშუალოს მარჯვნივაა, ამიტომ ცხრილში მოძებნე ფართობი [[${share}|2]] = ${sgn(share / 2)}. საზღვრებია μ ± z<sub>0</sub> · σ.`),
+    `შუა ${pct}%-ის ნახევარი საშუალოს მარჯვნივაა, ამიტომ ცხრილში მოძებნე ფართობი [[${share}|2]] = ${sgn(share / 2)}. საზღვრებია μ ± z<sub>0</sub> · σ.`, { what: `განაწილების შუა ${pct}%-ის საზღვრები` }),
   ];
 }
 const ZC = { 89: 1.6, 90: 1.645, 95: 1.96, 96: 2.05, 99: 2.58 };
@@ -218,6 +214,7 @@ function ticket(id, title, src, problems, recap) {
   const steps = [];
   problems.forEach((p, i) => {
     const rk = `${id}_p${i + 1}`;
+    tellRest(p.steps);
     REFS[rk] = { lab: `${src}, ამოცანა ${i + 1}`, html: stmt(p.stmt) };
     p.steps.forEach((s) => { s.ref = [rk].concat(s.ref || []); s.src = s.src || `${src}, ამოცანა ${i + 1}`; s.eyebrow = 'ბილეთის ამოცანა'; steps.push(s); });
   });

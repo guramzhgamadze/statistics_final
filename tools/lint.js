@@ -3,6 +3,8 @@
 // Fails (exit 1) on: "/" or ":" or "÷" used in text, "^", "_{", "sqrt", "\frac", a bare √ without {…},
 // an ASCII hyphen used as a minus, "*" as multiplication, combining macron, unbalanced [[ ]] or ~ ~,
 // a bare list of C(n, k) values, a distribution law given in an explanation as two bare lists,
+// a solution that computes a variance without the table its sums come from,
+// a step that shows a whole problem but does not say which of its questions come on the next steps,
 // and malformed steps (missing answers, answer index out of range,
 // two steps of one lesson saved under the same key, a lesson to learn first marked as not in the final).
 'use strict';
@@ -17,7 +19,10 @@ if (process.argv.includes('--plant')) {
   LESSONS[0].steps.push({ t: 'learn', title: 'x', html: 'სამჯერ აგდებენ (C(3, k): 1, 3, 3, 1)', sid: 0 });
   LESSONS[0].steps.push({ t: 'learn', title: 'x', html: '<p>მაგალითი: X = 1 და 3, ალბათობები 0.5 და 0.5.</p>', sid: 'law1' });
   LESSONS[0].steps.push({ t: 'learn', title: 'x', html: '<p><b>ნიმუში:</b> ξ: −1, 1, 4; P: 0.15, 0.25, 0.6.</p>', sid: 'law2' });
+  LESSONS[0].steps.push({ t: 'num', q: 'x', a: 9, sol: '<p>M(ξ<sup>2</sup>) = 4 · 0.5 + 16 · 0.5 = 10; D(ξ) = 10 − 1 = 9.</p>', sid: 'sum1' });
+  LESSONS[0].steps.push({ t: 'num', q: 'x', a: 4, sol: '~x~ = 4, SS = 8, S<sup>2</sup> = 4.', sid: 'sum2' });
   LESSONS.find((L) => L.id === 'r10').tag = 'ფინალურში არ შედის';
+  delete LESSONS.find((L) => L.id === 'tkA').steps[0].later;
 }
 
 const problems = [];
@@ -60,6 +65,14 @@ function check(where, s) {
   }
 }
 const BARELAW = /[XYξη]\s?[:=]\s?−?\d[\d.]*(?:(?:,| და) −?\d[\d.]*)+[;,.]? (?:და )?(?:P:|ალბათობ)/;
+// "SS = 8" is fine when the solution lists the deviations or points to a table on the card
+const sumsHidden = (sol) => !/<table/.test(sol) &&
+  (/M\([ξX]<sup>2<\/sup>\) =/.test(sol) || (/SS = \d/.test(sol) && !/გადახრები|ცხრილი/.test(sol)));
+// the problem that stands above an exercise
+const problemOf = (st) => {
+  const key = [].concat(st.ref || [])[0];
+  return st.t !== 'learn' && /class="stmt"/.test(REFS[key]?.html) ? key : undefined;
+};
 const STRUCT = [];
 LESSONS.forEach((L) => {
   check(`${L.id}.title`, L.title);
@@ -68,7 +81,7 @@ LESSONS.forEach((L) => {
   if (new Set(saved).size !== saved.length) STRUCT.push([L.id, 'ორი ნაბიჯი ერთი გასაღებით ინახება (sid)']);
   L.steps.forEach((st, i) => {
     const w = `${L.id}.${i + 1}`;
-    for (const k of ['title', 'html', 'q', 'sol', 'hint', 'model', 'at', 'opts', 'why']) check(`${w}.${k}`, st[k]);
+    for (const k of ['title', 'html', 'q', 'sol', 'hint', 'model', 'at', 'opts', 'why', 'later']) check(`${w}.${k}`, st[k]);
     if (st.traps) st.traps.forEach((t, j) => check(`${w}.traps[${j}]`, t[1]));
     if (st.fields) st.fields.forEach((f, j) => { check(`${w}.fields[${j}].lab`, f.lab); check(`${w}.fields[${j}].at`, f.at); });
     if (st.t === 'num' && (typeof st.a !== 'number' || !isFinite(st.a))) STRUCT.push([w, 'num: a არ არის რიცხვი']);
@@ -77,6 +90,9 @@ LESSONS.forEach((L) => {
     if (st.t === 'nums' && !(Array.isArray(st.fields) && st.fields.length && st.fields.every((f) => typeof f.a === 'number' && isFinite(f.a)))) STRUCT.push([w, 'nums: ველები არასწორია']);
     if (st.t === 'open' && !st.model) STRUCT.push([w, 'open: ნიმუში აკლია']);
     if (st.t !== 'learn' && st.t !== 'open' && !st.sol) STRUCT.push([w, 'ამოხსნა (sol) აკლია']);
+    const next = L.steps[i + 1];
+    if (next && problemOf(st) && problemOf(next) === problemOf(st) && !st.later) STRUCT.push([w, 'არ წერია, რომ ამოცანის დანარჩენი კითხვები შემდეგ ნაბიჯებზეა']);
+    if (st.sol && sumsHidden(st.sol)) STRUCT.push([w, 'დისპერსიის ჯამები უცხრილოდ წერია', textOf(st.sol).slice(0, 70)]);
     const law = st.t === 'learn' && textOf(st.html).match(BARELAW);
     if (law) STRUCT.push([w, 'განაწილების კანონი მშრალი ჩამონათვალითაა, ცხრილი სჭირდება', law[0]]);
   });

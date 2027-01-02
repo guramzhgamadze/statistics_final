@@ -111,6 +111,7 @@ button{font:inherit;color:inherit}
 .body{display:flex;flex-direction:column;gap:12px;max-width:72ch}
 .body ul,.body ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
 .q{font-size:1.1rem;line-height:1.6;font-weight:500;max-width:72ch}
+.later{font-size:.95rem;max-width:72ch;margin-top:-8px}
 .note{font-size:.9rem;background:var(--hint-soft);color:var(--hint);padding:10px 12px;border-radius:8px}
 .own{font-size:.9rem;background:var(--accent-soft);padding:10px 12px;border-radius:8px}
 .err{font-size:.88rem;color:var(--muted);border-left:3px solid var(--line);padding:4px 0 4px 10px}
@@ -132,6 +133,8 @@ button{font:inherit;color:inherit}
 .frac>.d{padding:.05em .25em 0}
 .frac .frac{font-size:.92em}
 .bar{text-decoration:overline;text-decoration-thickness:1.3px;text-underline-offset:0}
+/* წილადის ან ფესვის ხაზის ქვეშ საშუალოს ხაზი მას არ უნდა შეერწყას, თორემ საშუალო უბრალო x-ად იკითხება */
+.frac>.d .bar,.rad .bar{display:inline-block;margin-top:.3em}
 /* ფესვი: ნიშანიც და ზედა ხაზიც ერთ SVG-შია დახატული, ერთნაირი სისქით, ამიტომ ერთ მთლიან ნიშნად იკითხება.
    ნიშანი ფესქვეშა გამოსახულების მთელ სიმაღლეზე იჭიმება და შრიფტზე არ არის დამოკიდებული. ფესვი ტექსტის ხაზზე დგას (baseline). */
 .rad{display:inline-block;position:relative;white-space:nowrap;padding-left:.58em;line-height:1;vertical-align:baseline}
@@ -259,6 +262,7 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
 .sol{padding:12px 14px;border:1px dashed var(--line);border-radius:10px;max-width:72ch;line-height:1.9}
 .sol>b:first-child{color:var(--accent);display:block;margin-bottom:4px;line-height:1.65}
 .sol .tbl-wrap,.sol p,.sol .formula{margin:8px 0}
+.sol .steps{margin:8px 0;display:flex;flex-direction:column;gap:6px}
 .score{font-size:1.05rem}
 .score b{font-size:1.5rem;font-variant-numeric:tabular-nums}
 .recap ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
@@ -593,7 +597,7 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
       act = '<div class="actions">' + backBtn(i) + '</div>';
     }
     return '<article class="card"><div class="eyebrow">' + (L.test ? 'ტესტი' : (st.eyebrow || 'სავარჯიშო')) + '</div>' + src + refsFor(st, L, false) +
-      '<div class="q">' + fmt(st.q) + '</div>' + body + extra + fb + act + '</article>';
+      '<div class="q">' + fmt(st.q) + '</div>' + (st.later ? '<p class="later">' + fmt(st.later) + '</p>' : '') + body + extra + fb + act + '</article>';
   }
 
   function openHTML(L, st, i, a, dn, src) {

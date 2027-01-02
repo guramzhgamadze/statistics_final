@@ -105,6 +105,7 @@ let mockNo = 0;
 function mockAdd(text, steps) {
   mockNo++;
   const rk = 'mock_p' + mockNo;
+  tellRest(steps);
   REFS[rk] = { lab: `საცდელი ბილეთი, ამოცანა ${mockNo}`, html: st(`<p>${text}</p>`) };
   steps.forEach((s) => { s.ref = [rk, 'ztab']; s.src = 'საცდელი ბილეთი (ჩვენი რიცხვები)'; s.eyebrow = 'საცდელი ბილეთი'; mockSteps.push(s); });
 }

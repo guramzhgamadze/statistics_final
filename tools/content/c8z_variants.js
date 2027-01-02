@@ -9,7 +9,7 @@ const LINKS = ['სუსტი დადებითი', 'სუსტი უ�
 function conclusion(sym, r) {
   const strength = Math.abs(r) >= 0.7 ? 2 : Math.abs(r) >= 0.3 ? 1 : 0;
   return mc('როგორი კავშირია X-სა და Y-ს შორის?', LINKS, 2 * strength + (r < 0 ? 1 : 0), strengthSol(sym, r),
-    `${strengthHint(sym)} კოეფიციენტის ნიშანი მიმართულებას გვიჩვენებს.`);
+    `${strengthHint(sym)} კოეფიციენტის ნიშანი მიმართულებას გვიჩვენებს.`, undefined, { what: 'დასკვნა კავშირის შესახებ' });
 }
 
 // a question of the theory part, with the same model answer
