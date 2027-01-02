@@ -1,7 +1,8 @@
 // Browser test: uses the page like a reader, with real clicks and keys, in a Chrome of its own.
 // usage: node uitest.mjs walk <width> <lesson id...>  every step in order: a wrong answer, the hint, the right answer
 //        node uitest.mjs links <width>                every link of the intro opens the lesson it names
-//        node uitest.mjs old <width> [<i> <n>]        answers saved on the committed page stay with their questions
+//        node uitest.mjs old <width> [<i> <n>]        answers saved on the committed page stay with their questions,
+//                                                     and the page opens at the lesson where the reader stopped
 //                                                     (only every n-th lesson from i, to run parts side by side)
 // FILE=<path> tests that file instead of ../index.html, PAGE=<address> a page online, CHROME=<path> another Chrome.
 import { execFileSync, spawn } from 'node:child_process';
@@ -236,7 +237,13 @@ async function old() {
     localStorage.setItem('stat1-final-v2', JSON.stringify({ ans, last: 0, open: {} }));
     return text;
   })()`);
+  await open('');
+  await run(`document.querySelectorAll('.li')[LESSONS.findIndex((l) => l.id === 'th')].click()`);
   served = now;
+  await open('');
+  if (!await run(`document.querySelector('.lhead h2').textContent === LESSONS.find((l) => l.id === 'th').title`)) {
+    bad.push('the reader stopped at the theory lesson, the page opens at: ' + await run(`document.querySelector('.lhead h2').textContent`));
+  }
   await open('#d1');
   const [views, added, wrong] = await run(`(() => {
     const saved = ${JSON.stringify(saved)};

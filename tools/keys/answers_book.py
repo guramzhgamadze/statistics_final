@@ -12,6 +12,7 @@ from itertools import combinations, product
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import answers as A  # noqa: E402
 import answers_lessons  # noqa: E402,F401  (adds the lesson keys)
+import answers_variants  # noqa: E402,F401  (adds the practice variants)
 
 print("\n--- problem-book exercises ---")
 

@@ -20,7 +20,8 @@ function cmp(where, a, spec) {
   if (typeof v !== 'number') { bad.push([where, 'გასაღები ვერ მოიძებნა', JSON.stringify(spec)]); return; }
   if (plant && planted < 3 && checked % 17 === 5) { a += 0.5; planted++; }
   checked++;
-  const tol = Math.max(0.002, 0.0005 * Math.abs(v));
+  // a small probability must not hide behind 0.002
+  const tol = Math.min(Math.max(0.002, 0.0005 * Math.abs(v)), Math.max(1e-7, 0.01 * Math.abs(v)));
   if (Math.abs(a - v) > tol) bad.push([where, `ფაილში ${a}, პითონში ${v}`, JSON.stringify(spec)]);
 }
 LESSONS.forEach((L) => L.steps.forEach((st, i) => {

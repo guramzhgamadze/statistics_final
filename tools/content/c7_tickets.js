@@ -1,9 +1,11 @@
 /* ნაწილი VII: წარსული ბილეთები, ამოცანა-ამოცანა */
-part('VII. წარსული ბილეთები');
+part('VII. ბილეთები და სავარჯიშო ვარიანტები');
 
 const sgn = (v) => String(v).replace(/-/g, '−');
 const num4 = (v, d = 4) => sgn(Math.round(v * 10 ** d) / 10 ** d);
 const stmt = (html) => `<div class="stmt">${html}</div>`;
+// "=" when the shown rounding is exact, "≈" otherwise
+const eq = (v, d) => (Math.abs(v - Math.round(v * 10 ** d) / 10 ** d) < 1e-9 ? '=' : '≈');
 
 /* ───── დამხმარეები: ერთი ამოცანის სავარჯიშოები ───── */
 function cvSteps(data, keyName) {
@@ -11,7 +13,7 @@ function cvSteps(data, keyName) {
   const ss = data.reduce((a, x) => a + (x - m) ** 2, 0), s = Math.sqrt(ss / (n - 1)), cv = 100 * s / m;
   return [nums('გამოთვალე საშუალო, სტანდარტული გადახრა S და ვარიაციის კოეფიციენტი C<sub>Var</sub>. C<sub>Var</sub> პროცენტებში ჩაწერე.',
     [{ lab: '~x~ =', a: m, tol: 0.001, key: [keyName, 0] }, { lab: 'S =', a: s, tol: 0.006, at: num4(s, 3), key: [keyName, 2] }, { lab: 'C<sub>Var</sub> =', a: cv, tol: 0.1, pct: true, at: num4(cv, 2) + '%', key: [keyName, 3] }],
-    `~x~ = [[${sgn(data.reduce((a, b) => a + b, 0))}|${n}]] = ${num4(m, 2)}; SS = ${num4(ss, 2)}; S<sup>2</sup> = [[${num4(ss, 2)}|${n - 1}]] ≈ ${num4(ss / (n - 1), 3)}; S ≈ ${num4(s, 3)}; C<sub>Var</sub> = [[S|~x~]] · 100% ≈ ${num4(cv, 2)}%.`,
+    `~x~ = [[${sgn(data.reduce((a, b) => a + b, 0))}|${n}]] = ${num4(m, 2)}; SS = ${num4(ss, 2)}; S<sup>2</sup> = [[${num4(ss, 2)}|${n - 1}]] ${eq(ss / (n - 1), 3)} ${num4(ss / (n - 1), 3)}; S ${eq(s, 3)} ${num4(s, 3)}; C<sub>Var</sub> = [[S|~x~]] · 100% ${eq(cv, 2)} ${num4(cv, 2)}%.`,
     `ჯერ იპოვე საშუალო ~x~ და გადახრების კვადრატების ჯამი SS = ∑(x − ~x~)<sup>2</sup>. შერჩევაში ${n} მნიშვნელობაა, ამიტომ S<sup>2</sup> = [[SS|${n - 1}]]; S მისი კვადრატული ფესვია. ბოლოს C<sub>Var</sub> = [[S|~x~]] · 100%.`)];
 }
 function cvCompareSteps(C, F, key) {
@@ -68,6 +70,21 @@ function lawOf(xs, ps, f) {
   xs.forEach((x, i) => { const y = Math.round(f(x) * 1e9) / 1e9; m.set(y, Math.round(((m.get(y) || 0) + ps[i]) * 1e9) / 1e9); });
   return [...m.entries()].sort((a, b) => a[0] - b[0]);
 }
+// η = max(kξ; c) or min(kξ; c), with a solution that shows both steps: kξ first, then the comparison
+function extreme(kind, k, c) {
+  const pick = kind === 'max' ? Math.max : Math.min;
+  const f = (x) => pick(k * x, c);
+  const word = kind === 'max' ? 'უდიდესს' : 'უმცირესს';
+  const sol = (xs, ps) => {
+    const law = lawOf(xs, ps, f);
+    const from = (y) => ps.filter((p, i) => f(xs[i]) === y);
+    const joined = law.filter(([y]) => from(y).length > 1);
+    const one = ([y, p]) => `P(η = ${sgn(y)}) = ${from(y).length > 1 ? `${from(y).join(' + ')} = ` : ''}${p}`;
+    return `<p>ჯერ ვითვლით ${k}ξ-ს: ${xs.map((x) => sgn(k * x)).join(', ')}. მერე თითოეულს ${c}-ს ვადარებთ და ${word} ვიღებთ: ${xs.map((x) => `${kind}(${sgn(k * x)}; ${c}) = ${sgn(f(x))}`).join(', ')}.</p>` +
+      `<p>${joined.map(([y]) => `η = ${sgn(y)} ${from(y).length === 2 ? 'ორჯერ' : 'სამჯერ'} მიიღება, ამიტომ მისი ალბათობები იკრიბება: `).join('')}${[...joined, ...law.filter((e) => !joined.includes(e))].map(one).join('; ')}. შემოწმება: ${law.map(([, p]) => p).join(' + ')} = 1.</p>`;
+  };
+  return { f, label: `η = ${kind}(${k}ξ; ${c})`, sol };
+}
 function rvSteps(o) {
   const { xs, ps, key } = o;
   const F = []; let acc = 0; ps.forEach((p) => { acc = Math.round((acc + p) * 1e9) / 1e9; F.push(acc); });
@@ -103,7 +120,7 @@ function rvSteps(o) {
     const ys = xs.map((x) => sgn(Math.round(o.eta.f(x) * 1e9) / 1e9));
     out.push(nums(`ააგე ${o.eta.label} სიდიდის განაწილების კანონი: ჩაწერე თითოეული მნიშვნელობის ალბათობა.`,
       L.map(([y, p], i) => ({ lab: `P(${e} = ${sgn(y)}) =`, a: p, tol: 0.001, key: o.eta.key ? [o.eta.key, i, 1] : undefined })),
-      `${s} = ${xs.map(sgn).join(', ')} მნიშვნელობებისთვის ${e} = ${ys.join(', ')}. ${L.length < xs.length ? 'ტოლი მნიშვნელობები ერთ მნიშვნელობად ერთიანდება და მათი ალბათობები იკრიბება. ' : ''}მნიშვნელობების ზრდის მიხედვით: ${L.map(([y, p]) => `P(${e} = ${sgn(y)}) = ${sgn(p)}`).join('; ')}.`,
+      o.eta.sol ? o.eta.sol(xs, ps) : `${s} = ${xs.map(sgn).join(', ')} მნიშვნელობებისთვის ${e} = ${ys.join(', ')}. ${L.length < xs.length ? 'ტოლი მნიშვნელობები ერთ მნიშვნელობად ერთიანდება და მათი ალბათობები იკრიბება. ' : ''}მნიშვნელობების ზრდის მიხედვით: ${L.map(([y, p]) => `P(${e} = ${sgn(y)}) = ${sgn(p)}`).join('; ')}.`,
       `ჯერ ყოველი ${s}-ისთვის გამოთვალე ${e}-ის მნიშვნელობა. თუ ორი ერთნაირი მნიშვნელობა გამოვა, ერთად ჩაწერე და მათი ალბათობები შეკრიბე.`));
   }
   if (o.P) {
@@ -161,7 +178,7 @@ function regSteps(X, Y, x0, key, ylab) {
     nums(`ბ) ააგე რეგრესიის წრფის განტოლება და იპოვე ${ylab} საპროგნოზო მნიშვნელობა, როცა X = ${x0}.`, [
       { lab: 'b =', a: g.b, tol: 0.002, at: num4(g.b, 4), key: [key, 'b'] }, { lab: 'a =', a: g.a, tol: 0.05, at: num4(g.a, 3), key: [key, 'a'] },
       { lab: `ŷ(${x0}) =`, a: yp, tol: 0.05, at: num4(yp, 2), key: [key, 'pred'] }],
-    `b = [[${num4(g.sxy, 2)}|${num4(g.sxx, 2)}]] ≈ ${num4(g.b, 4)}; a = ${num4(g.my, 2)} − ${g.b < 0 ? `(${num4(g.b, 4)})` : num4(g.b, 4)} · ${num4(g.mx, 2)} ≈ ${num4(g.a, 3)}. ŷ = ${num4(g.a, 3)} ${g.b < 0 ? '−' : '+'} ${num4(Math.abs(g.b), 4)}x; ŷ(${x0}) = ${num4(g.a, 3)} ${g.b < 0 ? '−' : '+'} ${num4(Math.abs(g.b), 4)} · ${x0} ≈ ${num4(yp, 2)}.`,
+    `b = [[${num4(g.sxy, 2)}|${num4(g.sxx, 2)}]] ${eq(g.b, 4)} ${num4(g.b, 4)}; a = ${num4(g.my, 2)} − ${g.b < 0 ? `(${num4(g.b, 4)})` : num4(g.b, 4)} · ${num4(g.mx, 2)} ${eq(g.a, 3)} ${num4(g.a, 3)}. ŷ = ${num4(g.a, 3)} ${g.b < 0 ? '−' : '+'} ${num4(Math.abs(g.b), 4)}x; ŷ(${x0}) = ${num4(g.a, 3)} ${g.b < 0 ? '−' : '+'} ${num4(Math.abs(g.b), 4)} · ${x0} ${eq(yp, 2)} ${num4(yp, 2)}.`,
     'b = [[∑(x − ~x~)(y − ~y~)|∑(x − ~x~)<sup>2</sup>]], a = ~y~ − b · ~x~. პროგნოზისთვის წრფის განტოლებაში ŷ = a + bx ჩასვი X-ის მოცემული მნიშვნელობა.'),
   ];
 }
@@ -188,9 +205,7 @@ function normSteps(mu, v, a, b, share, key) {
     `შუა ${pct}%-ის ნახევარი საშუალოს მარჯვნივაა, ამიტომ ცხრილში მოძებნე ფართობი [[${share}|2]] = ${sgn(share / 2)}. საზღვრებია μ ± z<sub>0</sub> · σ.`),
   ];
 }
-const ZC = { 90: 1.645, 95: 1.96, 96: 2.05, 99: 2.58 };
-// "=" when the shown rounding is exact, "≈" otherwise
-const eq = (v, d) => (Math.abs(v - Math.round(v * 10 ** d) / 10 ** d) < 1e-9 ? '=' : '≈');
+const ZC = { 89: 1.6, 90: 1.645, 95: 1.96, 96: 2.05, 99: 2.58 };
 function ciStep(n, mean, v, conf, key) {
   const s = Math.sqrt(v), se = s / Math.sqrt(n), z = ZC[conf], lo = mean - z * se, hi = mean + z * se;
   return nums(`ააგე პოპულაციის საშუალოს ${conf}%-იანი ნდობის ინტერვალი.`, [
@@ -213,12 +228,13 @@ globalThis.T7 = { pctStep, cvSteps, cvCompareSteps, binomStep, rvSteps, spearSte
 /* ───── შესავალი ───── */
 lesson({ id: 'tk0', title: 'როგორ ვიმუშაოთ ბილეთებზე', steps: [
   learn('ბილეთები ამ ნაწილში', `
-<p>აქ შვიდი წარსული ბილეთია ფოტოებიდან, ამოცანა-ამოცანა. ყოველ სავარჯიშოს თავზე ამოცანის პირობა ჩანს. პირობები ჩვენი სიტყვებითაა გადმოცემული; რიცხვები, მოთხოვნები და ქულები ბილეთისაა.</p>
+<p>აქ რვა ბილეთია ფოტოებიდან, ამოცანა-ამოცანა, და ოთხი სავარჯიშო ვარიანტი. ყოველ სავარჯიშოს თავზე ამოცანის პირობა ჩანს. პირობები ჩვენი სიტყვებითაა გადმოცემული; რიცხვები, მოთხოვნები და ქულები ბილეთისაა.</p>
 <ul>
 <li><b>ბილეთი A: ლექტორის ნიმუში.</b> ლექტორის თქმით, გამოცდაზე დაახლოებით ასეთი ბილეთი მოვა. რაც მის ფურცელზე კონკრეტულად არ წერია (რომელი პროცენტილი, რომელი მაქსიმუმი და მინიმუმი), ჩვენ შევარჩიეთ;</li>
-<li>ბილეთი 6: წელი ფოტოზე არ ჩანს;</li>
+<li><b>სავარჯიშო ვარიანტები 1–4:</b> ჩვენი შედგენილია ლექტორის ნიმუშის მიხედვით, ახალი რიცხვებით. თითოეული მთელი ვარიანტით იწყება, რომ ფურცელზე ამოხსნა შეძლო;</li>
+<li>ბილეთი 6 (6 ამოცანა): წელი ფოტოზე არ ჩანს;</li>
 <li>ბილეთები 2 და 8: დასკვნითი გამოცდა, 2021;</li>
-<li>ბილეთი 4: დასკვნითი გამოცდა, 2023-24;</li>
+<li>ბილეთები 4 და 6 (9 ამოცანა): დასკვნითი გამოცდა, 2023-24;</li>
 <li>ბილეთი 10 ამოცანით: ფოტო 2024 წლის იანვრიდან;</li>
 <li>ბილეთი B: სამამოცანიანი ფოტო.</li>
 </ul>
@@ -231,12 +247,8 @@ const DTA2 = dist(null, ['−1', '1', '4', '9'], ['0.15', '0.25', '0.45', '0.15'
 // ლექტორის ახალ ფურცელზე (2027 წლის იანვარი) ძველ ბილეთს დაემატა: პროცენტილი, მაქსიმუმის ან მინიმუმის კანონი და მოდა
 const A3 = rvSteps({ xs: [-1, 1, 4, 9], ps: [0.15, 0.25, 0.45, 0.15], key: 'T25', F: -2.93, Fkey: 'T25.F(-2.93)', P: [-2.63, 3.26, true, false], Pkey: 'T25.P', eta: { f: (x) => 7 - 8 * x, label: 'η = 7 − 8ξ', sym: 'η', key: 'T25.eta' }, D: [-9, 'D(−9ξ)'], Dkey: 'T25.D(-9)' });
 const A3law = { xs: [-1, 1, 4, 9], ps: [0.15, 0.25, 0.45, 0.15], key: 'T25' };
-const etaA = (sid, f, label, key, sol) => Object.assign(rvSteps({ ...A3law, eta: { f, label, sym: 'η', key } })[0], { sid, sol });
-A3.splice(3, 0,
-  etaA('max', (x) => Math.max(2 * x, 5), 'η = max(2ξ; 5)', 'T25.max',
-    '<p>ჯერ ვითვლით 2ξ-ს: −2, 2, 8, 18. მერე თითოეულს 5-ს ვადარებთ და უდიდესს ვიღებთ: max(−2; 5) = 5, max(2; 5) = 5, max(8; 5) = 8, max(18; 5) = 18.</p><p>η = 5 ორჯერ მიიღება, ამიტომ მისი ალბათობები იკრიბება: P(η = 5) = 0.15 + 0.25 = 0.4; P(η = 8) = 0.45; P(η = 18) = 0.15. შემოწმება: 0.4 + 0.45 + 0.15 = 1.</p>'),
-  etaA('min', (x) => Math.min(3 * x, 10), 'η = min(3ξ; 10)', 'T25.min',
-    '<p>ჯერ ვითვლით 3ξ-ს: −3, 3, 12, 27. მერე თითოეულს 10-ს ვადარებთ და უმცირესს ვიღებთ: min(−3; 10) = −3, min(3; 10) = 3, min(12; 10) = 10, min(27; 10) = 10.</p><p>η = 10 ორჯერ მიიღება, ამიტომ მისი ალბათობები იკრიბება: P(η = 10) = 0.45 + 0.15 = 0.6; P(η = −3) = 0.15; P(η = 3) = 0.25. შემოწმება: 0.15 + 0.25 + 0.6 = 1.</p>'));
+const etaA = (sid, form) => Object.assign(rvSteps({ ...A3law, eta: { ...form, sym: 'η', key: `T25.${sid}` } })[0], { sid });
+A3.splice(3, 0, etaA('max', extreme('max', 2, 5)), etaA('min', extreme('min', 3, 10)));
 A3.push(Object.assign(rvSteps({ ...A3law, mode: true })[0], { sid: 'mode' }));
 ticket('tkA', 'ბილეთი A: ლექტორის ნიმუში (6 ამოცანა)', 'ბილეთი A', [
   { stmt: '<p>ტემპერატურის გაზომვისას იანვრის თვის გარკვეულ პერიოდში შემდეგი შედეგები დაფიქსირდა: 5, 7, 10, 5, −3, 0, −1, 5, 7, 6. გამოთვალეთ ვარიაციის კოეფიციენტი. (3 ქულა)</p>', steps: [...cvSteps([5, 7, 10, 5, -3, 0, -1, 5, 7, 6], 'T25.cv'), Object.assign(pctStep([5, 7, 10, 5, -3, 0, -1, 5, 7, 6], [25, 70], 'T25.pct'), { sid: 'pct' })] },

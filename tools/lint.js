@@ -3,7 +3,7 @@
 // Fails (exit 1) on: "/" or ":" or "÷" used in text, "^", "_{", "sqrt", "\frac", a bare √ without {…},
 // an ASCII hyphen used as a minus, "*" as multiplication, combining macron, unbalanced [[ ]] or ~ ~,
 // a bare list of C(n, k) values, and malformed steps (missing answers, answer index out of range,
-// two steps of one lesson saved under the same key).
+// two steps of one lesson saved under the same key, a lesson to learn first marked as not in the final).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -14,6 +14,7 @@ if (process.argv.includes('--plant')) {
   LESSONS[0].steps.push({ t: 'mc', q: 'x', opts: ['a', 'b'], a: 3, sol: 's' });
   LESSONS[0].steps.push({ t: 'num', q: 'x', a: 'abc', sol: 's' });
   LESSONS[0].steps.push({ t: 'learn', title: 'x', html: 'სამჯერ აგდებენ (C(3, k): 1, 3, 3, 1)', sid: 0 });
+  LESSONS.find((L) => L.id === 'r10').tag = 'ფინალურში არ შედის';
 }
 
 const problems = [];
@@ -75,6 +76,11 @@ LESSONS.forEach((L) => {
   });
 });
 for (const [k, v] of Object.entries(REFS)) check(`REFS.${k}`, typeof v === 'string' ? v : v.html);
+// the card „რა ისწავლო ჯერ“ must not send the reader to a lesson marked „ფინალურში არ შედის“
+const first = LESSONS.find((L) => L.id === 'intro').steps.find((s) => s.sid === 'sample');
+for (const [, id] of first.html.matchAll(/href="#(\w+)"/g)) {
+  if (LESSONS.find((L) => L.id === id).tag === 'ფინალურში არ შედის') STRUCT.push([`intro → ${id}`, 'ჯერ სასწავლ გაკვეთილს აწერია, რომ ფინალურში არ შედის']);
+}
 
 for (const p of problems) console.log('FORMULA', p.join(' | '));
 for (const p of STRUCT) console.log('STRUCT', p.join(' | '));

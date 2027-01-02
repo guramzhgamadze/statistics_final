@@ -54,7 +54,7 @@ const TERMS = [
   ['ვარიაციის კოეფიციენტი', /ვარიაციის კოეფ|C<sub>Var/, 'd4.1'],
 ];
 const SKIP = new Set(['intro', 'ref1', 'ref2']);
-const NOT_LEARN_FIRST = new Set(['tk0', 'tkA', 'tk6', 'tk2', 'tk8', 'tk4', 'tkJ', 'tkB', 'tkM', 'th']);
+const NOT_LEARN_FIRST = new Set(['tk0', 'tkA', 'tk6', 'tk2', 'tk8', 'tk4', 'tk64', 'tkJ', 'tkB', 'tkM', 'th']);
 
 function strings(x, acc) {
   if (typeof x === 'string') acc.push(x);

@@ -85,6 +85,10 @@ button{font:inherit;color:inherit}
 .li.done .n{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .li .t{font-size:.9rem;line-height:1.35}
 .li .c{font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* ნიშანი „ფინალურში არ შედის“: გაკვეთილზე (L.tag) ან ერთ ნაბიჯზე (st.tag) */
+.tag{display:inline-block;font-size:.72rem;font-weight:600;line-height:1.35;color:var(--hint);background:var(--hint-soft);padding:2px 8px;border-radius:999px}
+.li .tag{margin-top:4px}
+.lhead .tag,.card>.tag{align-self:flex-start}
 
 /* გაკვეთილის სათაური და წერტილები */
 .lhead{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
@@ -447,7 +451,7 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
   var V = { li: 0, si: 0, picks: [], wrong: [], tries: 0, hint: false, fb: null, input: '', inputs: [], bad: [], shown: false };
   function go(li, si, noScroll) {
     V = { li: li, si: si, picks: [], wrong: [], tries: 0, hint: false, fb: null, input: '', inputs: [], bad: [], shown: false };
-    S.last = li; save();
+    S.last = LESSONS[li].id; save();
     $nav.classList.remove('open');
     document.getElementById('navBtn').setAttribute('aria-expanded', 'false');
     render();
@@ -459,6 +463,7 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
 
   /* ───── დახატვა ───── */
   function lessonNo(li) { return LESSONS[li].no || String(li + 1); }
+  function tagHTML(x) { return x.tag ? '<span class="tag">' + x.tag + '</span>' : ''; }
   function renderNav() {
     var out = '', totalEx = 0, doneEx = 0, part = null;
     LESSONS.forEach(function (L, li) {
@@ -468,7 +473,7 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
       if (L.part !== part) { part = L.part; out += '<li class="part">' + part + '</li>'; }
       var all = ex > 0 && d === ex;
       out += '<li><button class="li' + (li === V.li ? ' cur' : '') + (all ? ' done' : '') + '" data-act="lesson" data-li="' + li + '">' +
-        '<span class="n">' + (all ? '✓' : (L.test ? '★' : lessonNo(li))) + '</span><span class="t">' + L.title + '</span><span class="c">' + (ex ? d + '/' + ex : '') + '</span></button></li>';
+        '<span class="n">' + (all ? '✓' : (L.test ? '★' : lessonNo(li))) + '</span><span class="t">' + L.title + (L.tag ? '<br>' + tagHTML(L) : '') + '</span><span class="c">' + (ex ? d + '/' + ex : '') + '</span></button></li>';
     });
     document.getElementById('navList').innerHTML = out;
     document.getElementById('navCur').innerHTML = '<b>' + (LESSONS[V.li].test ? 'ტესტი' : 'გაკვეთილი ' + lessonNo(V.li)) + '</b> · ' + LESSONS[V.li].title;
@@ -506,7 +511,7 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
   function renderMain() {
     var L = LESSONS[V.li], n = L.steps.length;
     var head = '<div class="lhead"><div class="lnum">' + L.part + ' · ' + (L.test ? 'ტესტი' : 'გაკვეთილი ' + lessonNo(V.li)) + ' · ' +
-      (V.si < n ? 'ნაბიჯი ' + (V.si + 1) + ' / ' + n : 'შეჯამება') + '</div><h2>' + L.title + '</h2>' + dots(L) + '</div>';
+      (V.si < n ? 'ნაბიჯი ' + (V.si + 1) + ' / ' + n : 'შეჯამება') + '</div><h2>' + L.title + '</h2>' + tagHTML(L) + dots(L) + '</div>';
     $main.innerHTML = head + (V.si >= n ? recapHTML(L) : stepHTML(L, V.si));
   }
 
@@ -589,7 +594,7 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
     var id = sid(V.li, i);
     var draft = S.open[id] || '';
     var showModel = dn || V.shown;
-    var out = '<article class="card"><div class="eyebrow">' + (st.eyebrow || 'თეორიული საკითხი') + '</div>' + src + refsFor(st, L, false) +
+    var out = '<article class="card"><div class="eyebrow">' + (st.eyebrow || 'თეორიული საკითხი') + '</div>' + tagHTML(st) + src + refsFor(st, L, false) +
       '<div class="q">' + fmt(st.q) + '</div>' +
       '<p class="fmt-hint">ჯერ პასუხი შენით ჩამოაყალიბე: დაწერე აქ ან ფურცელზე. შემდეგ ნიმუშს შეადარე.</p>' +
       '<textarea class="own-ans" id="own" aria-label="ჩემი პასუხი" placeholder="ჩემი პასუხი…">' + draft.replace(/</g, '&lt;') + '</textarea>';
@@ -867,7 +872,9 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
   }
   window.addEventListener('hashchange', function () { openAt(location.hash, true); });
   if (!openAt(location.hash)) {
-    var start = (typeof S.last === 'number' && LESSONS[S.last]) ? S.last : 0;
+    /* ძველ ვერსიაში S.last ნომერი იყო, შემდეგ დამატებული გაკვეთილების (late) გარეშე დათვლილი */
+    var last = typeof S.last === 'number' ? LESSONS.filter(function (L) { return !L.late; })[S.last] : LESSONS.filter(function (L) { return L.id === S.last; })[0];
+    var start = Math.max(0, LESSONS.indexOf(last));
     go(start, furthest(start), true);
   }
 })();
