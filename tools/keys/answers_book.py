@@ -52,6 +52,21 @@ key("18", [P(c5, lambda o: h(o) >= 3), P(c5, lambda o: h(o) >= 4), P(c5, lambda 
            P(c5, lambda o: h(o) in (1, 4)), P(c5, lambda o: h(o) in (2, 3))])
 # a18, warm-up: exactly two heads in five tosses
 A.key("A18.two5", [float(sum(h(o) == 2 for o in c5)), float(P(c5, lambda o: h(o) == 2))], "outcomes, probability")
+# the lecturer's sample (January 2027): percentiles, laws of a maximum and a minimum
+def percentile(data, p):
+    """lecture 2: the smallest place covering p% of the data; exactly p% -> mean with the next value"""
+    row = sorted(data)
+    low = next(x for i, x in enumerate(row, 1) if Fr(i, len(row)) >= Fr(p, 100))
+    high = next(x for i, x in enumerate(row, 1) if Fr(i, len(row)) > Fr(p, 100))
+    return (low + high) / 2
+
+
+TEMPERATURES = [5, 7, 10, 5, -3, 0, -1, 5, 7, 6]
+A.key("T25.pct", [percentile(TEMPERATURES, 25), percentile(TEMPERATURES, 70)], "25th and 70th")
+A.key("M.pct", [percentile([12, 15, 9, 14, 10], 40)], "40th")
+XI = ([-1, 1, 4, 9], [0.15, 0.25, 0.45, 0.15])
+A.key("T25.max", A.law(*XI, lambda x: max(2 * x, 5)))
+A.key("T25.min", A.law(*XI, lambda x: min(3 * x, 10)))
 # dice
 d2 = list(product(range(1, 7), repeat=2))
 d3 = list(product(range(1, 7), repeat=3))

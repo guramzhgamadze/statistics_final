@@ -102,6 +102,12 @@ ctx.K = (name) => {
   return KEYS[name];
 };
 
+/* a step added later gets a name (sid); the steps without one keep the numbers they had before it came */
+ctx.keepNumbers = (id) => {
+  let n = 0;
+  LESSONS.find((l) => l.id === id).steps.forEach((s) => { if (s.sid === undefined) s.sid = n++; });
+};
+
 /* tables */
 ctx.tbl = (caption, head, rows, o = {}) => {
   let h = `<div class="tbl-wrap"><table class="ft${o.cls ? ' ' + o.cls : ''}">`;
@@ -207,6 +213,14 @@ for (const f of files) {
   const code = fs.readFileSync(path.join(HERE, 'content', f), 'utf8');
   vm.runInContext(code, ctx, { filename: f, timeout: 5000 });
 }
+
+/* ---------- {{id}} in a card: a link to that lesson, with its title ---------- */
+const linked = (s) => s.replace(/\{\{(\w+)\}\}/g, (m, id) => {
+  const L = LESSONS.find((l) => l.id === id);
+  if (!L) throw new Error('link to an unknown lesson ' + id);
+  return `<a href="#${id}">${L.title}</a>`;
+});
+for (const L of LESSONS) for (const s of L.steps) if (s.html) s.html = linked(s.html);
 
 /* ---------- write ---------- */
 const data = 'const LESSONS = ' + JSON.stringify(LESSONS) + ';\nconst REFS = ' + JSON.stringify(REFS) + ';';

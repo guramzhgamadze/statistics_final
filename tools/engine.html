@@ -141,6 +141,7 @@ button{font:inherit;color:inherit}
 .nary .lo,.nary .up{font-size:.62em}
 .card p,.card li,.q,.opt span:last-child,.formula{font-variant-numeric:tabular-nums}
 sub,sup{line-height:0}
+.body a{color:var(--accent);text-underline-offset:3px}
 
 /* ცხრილები */
 .tbl-wrap{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px}
@@ -777,6 +778,8 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
   /* ───── მოვლენები ───── */
   document.addEventListener('click', function (e) {
     if (e.target === $panel) { closePanel(); return; }
+    var link = e.target.closest('a[href^="#"]');
+    if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); openAt(link.getAttribute('href'), true); return; }
     var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     var act = b.getAttribute('data-act'), L = LESSONS[V.li];
     if (act === 'panel' || act === 'tab') { openPanel(b.getAttribute('data-tab')); return; }
@@ -850,20 +853,20 @@ textarea.own-ans{width:100%;min-height:120px;padding:10px 12px;font:inherit;colo
   });
 
   /* დაწყება: მისამართიდან (#გაკვეთილი.ნაბიჯი), სხვა შემთხვევაში ბოლო გაკვეთილზე, პირველ გაუვლელ ნაბიჯზე */
-  function fromHash() {
-    var m = /^#([A-Za-z0-9_]+)(?:\.(\d+))?$/.exec(location.hash || '');
+  function openAt(hash, scroll) {
+    var m = /^#([A-Za-z0-9_]+)(?:\.(\d+))?$/.exec(hash || '');
     if (!m) return false;
     for (var k = 0; k < LESSONS.length; k++) {
       if (LESSONS[k].id === m[1]) {
         var si = m[2] ? Math.min(+m[2] - 1, LESSONS[k].steps.length) : Math.min(furthest(k), LESSONS[k].steps.length);
-        go(k, Math.max(0, si), true);
+        go(k, Math.max(0, si), !scroll);
         return true;
       }
     }
     return false;
   }
-  window.addEventListener('hashchange', fromHash);
-  if (!fromHash()) {
+  window.addEventListener('hashchange', function () { openAt(location.hash, true); });
+  if (!openAt(location.hash)) {
     var start = (typeof S.last === 'number' && LESSONS[S.last]) ? S.last : 0;
     go(start, furthest(start), true);
   }
